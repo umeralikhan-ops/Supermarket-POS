@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — SupermarketPOS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="icon">🛒</div>
+      <div>
+        <h2>SupermarketPOS</h2>
+        <span>v1.0.0</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item active">
+        <span class="nav-icon">⊞</span> Dashboard
+      </a>
+      <a href="products.html" class="nav-item">
+        <span class="nav-icon">📦</span> Products
+      </a>
+      <a href="pos.html" class="nav-item">
+        <span class="nav-icon">🛒</span> POS Billing
+      </a>
+      <a href="sales.html" class="nav-item">
+        <span class="nav-icon">📋</span> Sales History
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-username">Admin</div>
+          <div class="user-role">Administrator</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="logout()">⏻ Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2>Dashboard</h2>
+        <p>Overview of your store</p>
+      </div>
+      <div class="topbar-right">
+        <span class="date-badge" id="topbar-date"></span>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Products</div>
+          <div class="stat-value" id="stat-products">—</div>
+          <div class="stat-icon">📦</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">Total Sales</div>
+          <div class="stat-value" id="stat-sales">—</div>
+          <div class="stat-icon">🧾</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Total Revenue</div>
+          <div class="stat-value currency" id="stat-revenue">—</div>
+          <div class="stat-icon">💰</div>
+        </div>
+      </div>
+
+      <!-- Recent Sales -->
+      <div class="section-header">
+        <h3>Recent Sales</h3>
+        <a href="sales.html" class="btn btn-secondary btn-sm">View All →</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sale ID</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="recent-sales-tbody">
+            <tr><td colspan="4"><div class="loading"><div class="spinner"></div> Loading…</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  requireAuth();
+  initSidebar();
+
+  try {
+    const dash = await API.dashboard();
+    document.getElementById('stat-products').textContent = dash.totalProducts;
+    document.getElementById('stat-sales').textContent    = dash.totalSales;
+    document.getElementById('stat-revenue').textContent  = fmtCurrency(dash.totalRevenue);
+  } catch(e) { 
+    console.error('Dashboard error:', e);
+  }
+
+  try {
+    const sales = await API.sales();
+    const tbody = document.getElementById('recent-sales-tbody');
+    const recent = sales.slice(0, 8);
+    if (recent.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No sales yet.</td></tr>`;
+    } else {
+      tbody.innerHTML = recent.map(s => `
+        <tr>
+          <td class="mono">#${s.id}</td>
+          <td>${fmtDate(s.saleDate)}</td>
+          <td>${s.itemCount} item(s)</td>
+          <td class="mono">${fmtCurrency(s.totalAmount)}</td>
+        </tr>
+      `).join('');
+    }
+  } catch(e) { 
+    console.error('Sales error:', e);
+  }
+});
+</script>
+</body>
+</html>
